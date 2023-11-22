@@ -2,15 +2,15 @@
 
 ***
 
-## JPA 시작하기
-### SQL 중심 개발의 문제
-### JPA란?
+# JPA 시작하기
+## SQL 중심 개발의 문제
+## JPA란?
 
 
 ***
 
-## 영속성(Persistence)
-* ### 영속성 컨텍스트(Persistence context)
+# 영속성(Persistence)
+* ## 영속성 컨텍스트(Persistence context)
 아래는 `영속성 컨텍스트2` 의 강의 내용 중 일부 코드이다.
 
 
@@ -50,7 +50,7 @@
 
 **😎 정리**
 * `em.persist(member)`는 1차 캐시에 값을 저장할 뿐, db에 저장하지 않기 때문에 insert 쿼리문을 발생시키지 않는다.
-* `em.find(Member.class, 101L)`는 1차 캐시를 조회할 뿐, db를 조회하지 않기 때문에 select 쿼리문을 발생시키지 않는다.
+* `em.find(Member.class, 101L)`는 1차 캐시를 조회하며, select 쿼리문을 발생시킨다.
 
 <br>
 
@@ -59,7 +59,7 @@
 
 ***
 
-* ### 플러시(flush)
+* ## 플러시(flush)
 
 **🙄플러시란?**
 
@@ -78,11 +78,46 @@
 2. `tx.commit();` : 트랜잭션 커밋(자동 호출)
 3. `em.createQuery();` : JPQL쿼리 실행(자동 호출)
 
-물론, 플러시 모드 옵션을 선택해 자동호출을 하지 않을 수도 있다.<br>
+물론, `플러시 모드 옵션`을 선택해 자동호출을 하지 않을 수도 있다.<br>
 `em.setFlushMode(FlushModeType.COMMIT)` 을 사용하면, 커밋할 때만 플러시할 수도 있다. 하지만 가급적 기본값을 사용할 것을 권장한다.
 
 <br>
 
+    //(...중략)
+    Member member = em.find(Member.class, 101L);
+    member.setName("member101");
+
+    System.out.println("====== BEFORE FLUSH =======");
+    em.flush();
+    System.out.println("====== AFTER FLUSH =======");
+
+    System.out.println("====== BEFORE COMMIT =======");
+    tx.commit();
+    System.out.println("====== AFTER COMMIT =======");
+    //(중략...)
+<br>
+
+    // 코드 결과
+    Hibernate: 
+        select
+            member0_.id as id1_0_0_,
+            member0_.name as name2_0_0_ 
+        from
+            Member member0_ 
+        where
+            member0_.id=?
+    ====== BEFORE FLUSH =======
+    Hibernate: 
+        /* update
+            hellojpa.Member */ update
+                Member 
+            set
+                name=? 
+            where
+                id=?
+    ====== AFTER FLUSH =======
+    ====== BEFORE COMMIT =======
+    ====== AFTER COMMIT =======
 
 **😎 정리**
 
@@ -92,4 +127,37 @@
 <br>
 
 ***
+
+* ## 엔티티 매핑(1): 객체와 테이블 매핑
+
+### `@Entity`
+* JPA를 사용해서 테이블과 매핑할 클래스는 `@Entity` 어노테이션이 필수이다.
+* 기본 생성자는 필수이다.
+* `final`, `enum`, `interface`, `inner`클래스를 사용할 수 없다.
+* 저장할 필드에 `final`을 사용하지 않는다.
+
+### `@Table`
+* 엔티티와 매핑할 테이블을 지정하는 어노테이션이다.
+* `name` 속성을 통해 매핑할 테이블 이름을 지정할 수 있다.
+
+### `@Column`
+* DDL 생성 기능으로, 제약조건을 추가하거나 매핑할 수 있다.
+* DDL 자동 생성할 때만 사용되고, JPA 실행 로직에는 영향을 주지 않는다.
+* EX) `@Column(name="column_name", nullable=false, length=10)`
+
+* ### DB 스키마 자동 생성
+**`hibernate.hbm2ddl.auto` 의 속성 종류**
+* `create` : 기존테이블 삭제 후 다시 생성한다(DROP + CREATE)
+* `create-drop` : create와 같지만 종료시점에 테이블 DROP한다.
+* `update` : 변경분만 반영한다(운영DB에 사용하지 말자!)
+* `validate` : 엔티티와 테이블이 정상 매핑되었는지만 확인한다.
+* `none` : 자동 생성을 사용하지 않는다.
+
+개발 초기에는 `create`/`update`옵션,<br>
+테스트 서버는 `update`/ `validate`옵션,<br>
+스테이징과 운영서버는 `validate `/ `none` 옵션을 사용하는 것이 권장된다!<br><br>
+
+
+😥 ddl-auto: update를 진행중인 <튜터링크> 프로젝트에서 좋아하며 썼는데, 개발 환경에서만 써야한다는 걸 배웠다! 운영단계까지 가져갔으면 큰일날 뻔 했다.<br>
+대략적인 이유를 적자면, 테이블이 의도와 다르게 수정되어 lock이 걸려 서비스가 중단되거나 최악의 경우 테이블이 삭제되어 날아갈 수 있기 때문이다.<br>
 
