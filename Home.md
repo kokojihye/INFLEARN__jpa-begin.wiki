@@ -136,14 +136,18 @@
 * `final`, `enum`, `interface`, `inner`클래스를 사용할 수 없다.
 * 저장할 필드에 `final`을 사용하지 않는다.
 
+**`@Entity`의 속성**
+* `name` : JPA에서 사용할 엔티티 이름을 지정하며, 클래스 이름을 그대로 사용하는 것이 default이다.
+
 ### `@Table`
 * 엔티티와 매핑할 테이블을 지정하는 어노테이션이다.
-* `name` 속성을 통해 매핑할 테이블 이름을 지정할 수 있다.
 
-### `@Column`
-* DDL 생성 기능으로, 제약조건을 추가하거나 매핑할 수 있다.
-* DDL 자동 생성할 때만 사용되고, JPA 실행 로직에는 영향을 주지 않는다.
-* EX) `@Column(name="column_name", nullable=false, length=10)`
+**`@Table`의 속성**
+* `name` : 매핑할 테이블 이름 지정
+* `catalog` : 데이터베이스 카탈로그 매핑
+* `schema` : 데이터베이스 schema 매핑
+* `uniqueConstraints` : DDL 생성 시 유니크 제약 조건 생성
+
 
 * ### DB 스키마 자동 생성
 **`hibernate.hbm2ddl.auto` 의 속성 종류**
@@ -161,3 +165,54 @@
 😥 ddl-auto: update를 진행중인 <튜터링크> 프로젝트에서 좋아하며 썼는데, 개발 환경에서만 써야한다는 걸 배웠다! 운영단계까지 가져갔으면 큰일날 뻔 했다.<br>
 대략적인 이유를 적자면, 테이블이 의도와 다르게 수정되어 lock이 걸려 서비스가 중단되거나 최악의 경우 테이블이 삭제되어 날아갈 수 있기 때문이다.<br>
 
+***
+
+* ## 엔티티 매핑(2): 필드와 컬럼 매핑
+
+### `@Column`
+* 컬럼 매핑
+* DDL 생성 기능으로, 제약조건을 추가하거나 매핑할 수 있다.
+* DDL 자동 생성할 때만 사용되고, JPA 실행 로직에는 영향을 주지 않는다.
+* EX) `@Column(name="column_name", nullable=false, length=10)`
+
+**`@Column`의 속성**
+* `name`: 필드와 매핑할 테이블의 컬럼 이름
+* `insertable`, `updatable`: 등록, 변경 가능 여부
+* `nullable`(DDL) : not null 제약 조건 처리
+* `unique`(DDL) : unique 제약조건(@Table(uniqueConstraints())를 더 권장한다.)
+* `length`(DDL) : 문자 길이 제약조건, String에만 사용된다.
+* `precision`, `scale`(DDL) :아주 큰 숫자나 정밀한 소수를 다루어야 할 때 사용된다.
+
+### `@Temporal`
+* 날짜 타입 매핑
+* `java.util.Date`, `java.util.Calendar`를 매핑할 때 사용한다.
+* `LocalDate`, `LocalDateTime`을 사용할 때는 생략 가능하다.
+
+**`@Temporal`의 속성**
+* `TemporalType.DATE`: 날짜 정보, 데이터베이스 date 타입과 매핑(ex. 2023-11-23)
+* `TemporalType.Time`: 시간 정보, 데이터베이스 time 타입과 매핑(ex. 16:11:04)
+* `TemporalType.TimeStamp`: 날짜와 시간 정보, 데이터베이스 timestamp타입과 매핑(ex. 2023-11-23 16:14:01)
+
+
+### `@Enumerated`
+* enum 타입 매핑
+
+**`@Enumerated`의 속성**
+* `value`: `EnumType.ORDINAL`(enum 순서 저장)과 `EnumType.STRING`(enum 이름 저장)이 있다.
+* 반드시 **`EnumType.STRING`**을 사용해야 유지보수성을 증가시킬 수 있다.
+
+### `@Lob`
+* `BLOB`, `CLOB `매핑
+* 주로 긴 내용을 담아야 할 때 사용한다.
+* 매핑하는 필드 타입이 문자면 `CLOB `매핑, 나머지는 `BLOB `매핑한다.
+* CLOB: String, char[], java.sql.CLOB 
+* BLOB: byte[], java.sql. BLOB
+* LOB에는 지정할 수 있는 속성이 없다.
+
+### `@Transient`
+* 특정 필드를 컬럼에 매핑하지 않는다.(매핑 무시)
+***
+
+* ## 엔티티 매핑(3): 기본키 매핑
+
+### @SequenceGenerator 
